@@ -14,11 +14,9 @@ Minjun Kim,
 Hyun-kyu Ko,
 Younghyun Kim,
 Woojeong Baek,
-Eunbyung Park<sup>†</sup>
+Eunbyung Park
 
 Yonsei University
-
-<sup>†</sup>Corresponding author
 
 </div>
 

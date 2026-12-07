@@ -3,19 +3,230 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Worlds at Anchor</title>
-<style>
-  html, body { height: 100%; margin: 0; }
-  body { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 24px;
-         font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #15171c; background: #fff; }
-  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.1; margin: 0 0 10px; letter-spacing: -.02em; }
-  p { margin: 0; color: #50545e; font-size: clamp(16px, 2.2vw, 20px); }
-  .soon { margin-top: 28px; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #8a8e98; }
-</style>
+<title>Worlds at Anchor: Consistent Multi-Agent World Modeling with 3D Anchors</title>
+<meta name="description" content="A multi-agent world model that keeps the videos of several agents consistent by exchanging information through shared 3D anchors.">
+<link rel="stylesheet" href="site/static/style.css">
 </head>
 <body>
-  <h1>Worlds at Anchor</h1>
-  <p>Consistent Multi-Agent World Modeling with 3D Anchors</p>
-  <p class="soon">Project page coming soon</p>
+
+<nav id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">Worlds at Anchor</a>
+    <div class="nav-links">
+      <a href="#demo">Demo</a>
+      <a href="#comparison">Comparison</a>
+      <a href="#results">Additional results</a>
+      <a href="#unseen">Unseen scenes</a>
+      <a href="#recon">3D reconstruction</a>
+      <a href="#anchors">Anchor refinement</a>
+      <a href="#quant">Quantitative results</a>
+      <a href="#citation">Citation</a>
+    </div>
+  </div>
+</nav>
+
+<header id="top" class="hero">
+  <div class="wrap">
+    <h1>Worlds at Anchor</h1>
+    <p class="sub">Consistent Multi-Agent World Modeling with 3D Anchors</p>
+    <p class="authors">
+      <span>Woonho Ko</span><span>Minjun Kim</span><span>Hyun-kyu Ko</span><span>Younghyun Kim</span><span>Woojeong Baek</span><span>Eunbyung Park</span>
+    </p>
+    <p class="affil">Yonsei University</p>
+    <div class="links">
+      <a class="btn" id="link-arxiv" href="#" aria-label="arXiv">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/></svg>arXiv</a>
+      <span class="btn off" aria-disabled="true">
+        <svg class="fill gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code <small>(Coming Soon)</small></span>
+      <span class="btn off" aria-disabled="true">
+        <img class="ico" src="site/static/img/hf-logo.svg" alt="">Dataset <small>(Coming Soon)</small></span>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<section id="demo">
+  <div class="wrap">
+    <p class="tldr"><b>TL;DR</b>
+      We present a multi-agent video world model with <i>3D Anchor Attention</i>: shared 3D anchors, refined onto scene
+      surfaces during generation, connect the video tokens of different agents that see the same scene location.
+      This keeps the generated videos of all agents consistent, even in regions that none of the initial frames show.
+    </p>
+    <div class="video-frame dark">
+      <video id="teaser" src="site/static/videos/teaser.mp4" poster="site/static/img/teaser_poster.jpg" controls muted playsinline preload="metadata"></video>
+    </div>
+    <p class="lead">
+      Given one initial frame and a camera trajectory per agent, our model generates the videos of all agents jointly.
+      Frames exchange information through a shared set of <b>3D anchors</b>, so a region seen by several agents is
+      generated the same way in every view.
+    </p>
+  </div>
+</section>
+
+<section id="comparison">
+  <div class="wrap wide">
+    <h2>Comparison with baselines</h2>
+    <p class="desc">
+      Each column is one method, the two rows are the two agents. The figure on the left shows the two camera trajectories and follows the video.
+      Look for content that should be shared between the two rows of a column.
+      In some scenes the video stops briefly and marks the regions to compare: green for ours, red for the baselines.
+    </p>
+    <div class="car" id="cmp-car">
+      <div class="car-row">
+        <button class="car-arrow car-prev" aria-label="previous scene">‹</button>
+        <div class="car-body">
+          <div class="car-main">
+            <div class="car-video">
+              <video controls muted loop playsinline preload="metadata"></video>
+            </div>
+          </div>
+        </div>
+        <button class="car-arrow car-next" aria-label="next scene">›</button>
+      </div>
+      <div class="car-foot">
+        <span class="badge car-badge"></span>
+        <div class="car-dots"></div>
+        <span class="car-count"></span>
+        <span class="car-leg"><span class="dot a1"></span>Agent 1 <span class="dot a2"></span>Agent 2</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt">
+  <div class="wrap wide">
+    <h2>Additional results</h2>
+    <p class="desc">Videos generated by our model for two agents, on static scenes and on dynamic scenes with moving pedestrians and vehicles.</p>
+    <div class="car" id="res-car">
+      <div class="car-row">
+        <button class="car-arrow car-prev" aria-label="previous scene">‹</button>
+        <div class="car-body">
+          <div class="car-main">
+            <div class="car-video">
+              <video controls muted loop playsinline preload="metadata"></video>
+            </div>
+          </div>
+        </div>
+        <button class="car-arrow car-next" aria-label="next scene">›</button>
+      </div>
+      <div class="car-foot">
+        <span class="badge car-badge"></span>
+        <div class="car-dots"></div>
+        <span class="car-count"></span>
+        <span class="car-leg"><span class="dot a1"></span>Agent 1 <span class="dot a2"></span>Agent 2</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="unseen">
+  <div class="wrap wide">
+    <h2>Qualitative results on unseen scenes</h2>
+    <p class="desc">Videos generated by our model for two agents in scenes that never appear in the training data.</p>
+    <div class="car" id="unseen-car">
+      <div class="car-row">
+        <button class="car-arrow car-prev" aria-label="previous scene">‹</button>
+        <div class="car-body">
+          <div class="car-main">
+            <div class="car-video">
+              <video controls muted loop playsinline preload="metadata"></video>
+            </div>
+          </div>
+        </div>
+        <button class="car-arrow car-next" aria-label="next scene">›</button>
+      </div>
+      <div class="car-foot">
+        <span class="badge car-badge"></span>
+        <div class="car-dots"></div>
+        <span class="car-count"></span>
+        <span class="car-leg"><span class="dot a1"></span>Agent 1 <span class="dot a2"></span>Agent 2</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="recon" class="alt">
+  <div class="wrap wide">
+    <h2>3D reconstruction of the generated videos</h2>
+    <p class="desc">
+      The two generated videos of each method are reconstructed together, without camera poses, by Depth Anything 3.
+      Consistent videos fuse into a single scene; inconsistent ones produce duplicated or scattered geometry.
+      The lines are the estimated camera trajectories. Drag to rotate; all views move together.
+    </p>
+    <div class="recon-bar">
+      <div class="tabs small" id="recon-mode">
+        <button data-mode="rgb" class="on">Colour</button>
+        <button data-mode="agent">By agent</button>
+      </div>
+      <div class="tabs small">
+        <button id="recon-zin" title="zoom in">+</button>
+        <button id="recon-zout" title="zoom out">−</button>
+        <button id="recon-reset">Reset view</button>
+      </div>
+      <span class="hint">drag: rotate · shift-drag: pan · ctrl + wheel: zoom</span>
+    </div>
+    <div class="car-row" id="recon-car">
+      <button class="car-arrow car-prev" aria-label="previous scene">‹</button>
+      <div id="recon-grid" class="recon-grid"></div>
+      <button class="car-arrow car-next" aria-label="next scene">›</button>
+    </div>
+    <div class="car-foot"><div class="car-dots" id="recon-dots"></div><span class="car-count" id="recon-count"></span></div>
+    <div class="recon-leg"><span><span class="dot a1"></span>estimated camera path, agent 1</span><span><span class="dot a2"></span>estimated camera path, agent 2</span></div>
+  </div>
+</section>
+
+<section id="anchors">
+  <div class="wrap wide">
+    <h2>Anchor refinement</h2>
+    <p class="desc">
+      Observed anchors lie on surfaces visible in the initial frames. Unobserved anchors start at a candidate depth along
+      camera rays and are moved toward the surface over the refinement stages of a single forward pass.
+      Move the slider, or press Play, to follow them.
+    </p>
+    <div class="car-row" id="anchor-car">
+      <button class="car-arrow car-prev" aria-label="previous example">‹</button>
+      <div class="anchor-frame" id="anchor-frame">
+        <span id="anchor-load" class="hint">loading viewer…</span>
+      </div>
+      <button class="car-arrow car-next" aria-label="next example">›</button>
+    </div>
+    <div class="car-foot"><div class="car-dots" id="anchor-dots"></div><span class="car-count" id="anchor-count"></span></div>
+  </div>
+</section>
+
+<section id="quant" class="alt">
+  <div class="wrap wide">
+    <h2>Quantitative results</h2>
+    <p class="desc">
+      Comparison on SharedScene-Bench in static and dynamic scenes. All baselines are adapted to the same backbone and input setting.
+      The best result of each metric is in <b>bold</b>, the second best is <u>underlined</u>.
+    </p>
+    <div id="quant-tables"></div>
+  </div>
+</section>
+
+<section id="citation">
+  <div class="wrap">
+    <h2>Citation</h2>
+    <div class="bib">
+      <button id="bib-copy" class="bib-copy">Copy</button>
+<pre id="bib-text">@article{ko2026worlds,
+  title={Worlds at Anchor: Consistent Multi-Agent World Modeling with 3D Anchors},
+  author={Ko, Woonho and Kim, Minjun and Ko, Hyun-kyu and Kim, Younghyun and Baek, Woojeong and Park, Eunbyung},
+  journal={arXiv preprint arXiv:2612.00000},
+  year={2026}
+}</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">Worlds at Anchor · project page</div></footer>
+
+<script src="site/static/data.js"></script>
+<script src="site/static/pcviewer.js"></script>
+<script src="site/static/main.js"></script>
 </body>
 </html>

@@ -138,7 +138,7 @@ torchrun --standalone --nproc_per_node <num_gpus> src/scripts/precompute.py --co
 ## Acknowledgements
 
 We thank the authors of [Wan2.2](https://github.com/Wan-Video/Wan2.2),
-[MapAnything](https://github.com/facebookresearch/map-anything) and Solaris.
+[MapAnything](https://github.com/facebookresearch/map-anything) and [Solaris](https://solaris-wm.github.io/).
 
 ## Citation
 

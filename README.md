@@ -1,7 +1,7 @@
 <div align="center">
 
 # Worlds at Anchor
-### Consistent Multi-Agent World Modeling with 3D Anchors
+### Consistent Multi-Agent World Generation with 3D Anchors
 
 <!-- TODO: replace the "#" links below once each page is public -->
 [![Project Page](https://img.shields.io/badge/Project-Page-0F9F8F)](#)

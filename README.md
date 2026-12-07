@@ -50,5 +50,5 @@ Worlds at Anchor is a multi-agent video world model with *3D Anchor Attention*. 
   author={Ko, Woonho and Kim, Minjun and Ko, Hyun-kyu and Kim, Younghyun and Baek, Woojeong and Park, Eunbyung},
   journal={arXiv preprint},
   year={2026}
-}
+} 
 ```

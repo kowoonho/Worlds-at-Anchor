@@ -43,8 +43,8 @@
 
   // ---------------------------------------------------------------- 3D reconstruction
   const VIEWS = {   // initial camera per scene (z up, degrees / metres), target relative to the mean camera position
-    egypt_r003: { phi: 240, elev: 42, dist: 50, off: [0, 0, 1.5] },
-    downtown_r008: { phi: 20, elev: 50, dist: 108, off: [-1, 10.5, 1.5] },
+    scene1: { phi: 240, elev: 42, dist: 50, off: [0, 0, 1.5] },
+    scene2: { phi: 20, elev: 50, dist: 108, off: [-1, 10.5, 1.5] },
   };
   const cam = new PCCamera(), views = {}, cache = {};
   let scene = null, loaded = false;

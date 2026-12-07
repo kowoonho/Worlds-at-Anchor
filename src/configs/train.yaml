@@ -1,0 +1,84 @@
+# Training setting of the released checkpoint: Wan2.2-TI2V-5B two-agent world model with 3D Anchor Attention, 320x576,
+# 49-frame chunks, 100k steps.
+#   torchrun --standalone --nproc_per_node=8 src/scripts/train.py --config src/configs/train.yaml
+# Paths below are placeholders; every other value is the setting of the released checkpoint.
+seed: 0
+output_dir: outputs/ours
+
+paths:
+  wan_ckpt: checkpoints/Wan2.2-TI2V-5B            # official Wan2.2-TI2V-5B directory (DiT shards + Wan2.2_VAE.pth)
+  empty_text: checkpoints/text_context_empty.pt   # {"context": umt5-xxl("") [n, 4096]}
+
+model:
+  cam_dropout: 0.1              # camera dropout: element dropout on the 12-D pose input of the camera adapters (training)
+  anchor_attention:             # 3D Anchor Attention + Anchor Refinement (src/anchor_attention/anchor_attention.py)
+    dim: 1024                   # anchor feature dimension d_a
+    heads: 8
+    ffn_mult: 3                 # anchor FFN hidden 3072
+    connection_hidden: 128      # connection-geometry MLP
+    anchor_types: 2             # observed / unobserved
+    rope_wavelength: [0.625, 320.0]   # 3D RoPE of the anchor self-attention (metres)
+    pos_scale: 160.0            # PE(p)
+    pos_octaves: 10
+    depth_octaves: 8
+    dir_octaves: 4
+    offset_octaves: 4
+    depth_min: 2.0              # sampling depth range [rho_min, rho_max] (m)
+    depth_max: 160.0
+    refine_start: 2             # refinement stages after blocks 2, 5, .., 26 (R = 9)
+    refine_every: 3
+    refine_alpha: 4.4           # log-depth offset = alpha tanh(.)
+    refine_hidden: 1024         # stage MLP hidden
+  anchor_sampling:              # Anchor Sampling (src/anchor_attention/anchor_sampling.py)
+    k_obs: 512                  # K_obs: observed anchors (FPS on the initial-frame depth)
+    k_total: 1536               # K = K_obs + K_unobs (K_unobs = 1024)
+    close_ratio: 0.1            # candidate removed within close_ratio x depth of an observed anchor
+    free_space_margin: 0.1      # candidate removed if an initial-frame camera sees it at z < (1 - margin) x its depth
+    depth_min: 2.0
+    depth_max: 160.0
+    n_candidate_depths: 16      # log-spaced candidate depths per ray
+    n_depth_bins: 6             # log-depth bins of the coverage regions
+
+data:
+  # A source is raw clips (<scene>/<clip>/owner_*.mp4, partner_*.mp4, camera_poses.jsonl, metadata.json): the
+  # dataloader workers decode the windows and the training GPU encodes them (VAE, MapAnything depth, umt5-xxl).
+  # captions (optional) = a captions jsonl (src/scripts/caption.py). Optional keys: step (raw frames per sample,
+  # default 1), split (<split>_clips of <root>/split.json; default: every clip).
+  sources:                      # one dataloader over all windows (uniform = proportional to the source sizes)
+    - {name: mw, root: data/mw_dataset/training_samples, captions: data/captions/train}
+  val_sources: []               # held-out sources, same form (+ windows: N to evaluate on N of them); empty = no validation
+  # Optional: a cache written once by src/scripts/precompute.py (faster, less GPU memory)
+  #   - {name: mw, root: data/mw_dataset_precomputed, precomputed: true}
+  swap_p: 0.5                   # agent order swapped
+  cond_noise: 0.05              # x <- (1 - a) x + a eps' on the initial frame and history latents
+  cam_scale: 20.0               # camera12 translation / 20 m (anchor geometry stays in metres)
+  first_chunk_p: 0.1            # first-chunk case (every reference frame = a copy of an initial frame)
+  workers: 12
+
+rope:
+  temporal_offset: 31           # o: first frames at t = o, history frames at t = 2 o + rank (targets 0..12)
+
+text:
+  drop_prob: 0.1                # both captions -> empty prompt together
+
+diffusion:
+  shift: 5.0
+
+train:
+  steps: 100000
+  batch_per_gpu: 1              # x 8 GPUs = 8
+  accum_steps: 1
+  lr: 1.0e-5                    # Wan self-/cross-attention q, k, v, o
+  group_lr: {camera_adapters: 1.0e-4, agent_embedding: 1.0e-4, anchor_attention: 1.0e-4}
+  warmup: 200
+  weight_decay: 0.0
+  grad_clip: 1.0
+  grad_ckpt_blocks: 30          # activation checkpointing of all 30 blocks
+  depth_loss_weight: 0.1        # lambda_depth: weight of L_depth
+  log_every: 10
+  save_every: 10000
+  last_every: 2000
+
+val:
+  every: 2000
+  sigmas: [0.25, 0.5, 0.75, 0.9]

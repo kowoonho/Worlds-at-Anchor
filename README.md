@@ -28,19 +28,117 @@ Worlds at Anchor is a multi-agent video world model with *3D Anchor Attention*. 
 
 ## News
 
-- **2026.12** — Repository created. The paper, code, models, and dataset will be released soon.
+- **2026.12** — Code released. The paper, model weights and dataset will be released soon.
 
-## Code and models
+## Installation
 
-**Coming soon.** The code and model weights will be released in this repository. Stay tuned!
+```bash
+# 1. Clone the repository
+git clone https://github.com/kowoonho/Worlds-at-Anchor.git
+cd Worlds-at-Anchor
 
-## Dataset
+# 2. Create the environment
+conda create -n worlds-at-anchor python=3.10 -y
+conda activate worlds-at-anchor
 
-**Coming soon.** The multi-agent training dataset and SharedScene-Bench will be released on Hugging Face.
+# 3. Install the requirements
+pip install -r requirements.txt
+
+# 4. Install Wan2.2 and MapAnything
+git clone https://github.com/Wan-Video/Wan2.2 && export WAN22_REPO=$PWD/Wan2.2
+git clone https://github.com/facebookresearch/map-anything && pip install -e map-anything
+```
+
+## Checkpoints
+
+| File | Content | Used by |
+|---|---|---|
+| `Wan2.2-TI2V-5B/` | Wan2.2 DiT, VAE, umt5-xxl | training, inference |
+| `ours_step100000.pt` | our trained weights (100k steps) | inference |
+| `Qwen3-VL-8B-Instruct/` | captioning model | captioning |
+
+```bash
+huggingface-cli download Wan-AI/Wan2.2-TI2V-5B --local-dir checkpoints/Wan2.2-TI2V-5B
+# our checkpoint (ours_step100000.pt): coming soon on Hugging Face
+huggingface-cli download Qwen/Qwen3-VL-8B-Instruct --local-dir checkpoints/Qwen3-VL-8B-Instruct
+```
+
+All files go under `checkpoints/`.
+
+## Datasets
+
+| Split | Content | Used for |
+|---|---|---|
+| `training_samples/` | 59 scenes, 33,582 clips | training |
+| `eval_samples/seen/` | 126 clips in training scenes | evaluation |
+| `eval_samples/unseen/` | 134 clips in held-out scenes | evaluation |
+
+**Coming soon.** The dataset will be released on Hugging Face and goes under `data/mw_dataset`.
+
+```
+data/mw_dataset/
+├── training_samples/
+│   └── <scene>/<clip>/
+│       ├── owner_agent01.mp4     # first agent's view (576x320, 25 fps)
+│       ├── partner_agent02.mp4   # second agent's view
+│       ├── camera_poses.jsonl    # per-frame camera poses of both agents
+│       └── metadata.json         # frame count, camera intrinsics
+└── eval_samples/
+    ├── seen/<clip>/              # same files as above
+    └── unseen/<clip>/
+```
+
+**Captions.** Generate the captions with Qwen3-VL before training or evaluation:
+
+```bash
+python src/scripts/caption.py --raw data/mw_dataset/training_samples --out data/captions/train
+python src/scripts/caption.py --raw data/mw_dataset/eval_samples/seen --eval --out data/captions/eval_seen
+python src/scripts/caption.py --raw data/mw_dataset/eval_samples/unseen --eval --out data/captions/eval_unseen
+```
+
+Use `--shards <num_gpus> --shard <k>` to run one process per GPU.
+
+## Evaluation
+
+```bash
+python src/scripts/sample.py --config src/configs/eval.yaml
+```
+
+Given each agent's initial frame, the camera trajectories and captions, the model rolls out the videos chunk by chunk.
+Videos and PSNR / SSIM / LPIPS are written to the output directory.
+
+| Option | Description |
+|---|---|
+| `--ckpt` | checkpoint to evaluate |
+| `--dataset-root` | evaluation clips (`eval_samples/seen` or `eval_samples/unseen`) |
+| `--captions` | captions of those clips |
+| `--out` | output directory |
+| `--chunks` | number of 49-frame chunks to roll out (default 3) |
+| `--steps`, `--guide` | sampling steps (default 50) and text guidance scale (default 5.0) |
+
+Defaults are set in the `eval` block of `src/configs/eval.yaml`.
+
+## Training
+
+**Training.** The model is trained from the Wan2.2-TI2V-5B weights on raw clips.
+
+```bash
+torchrun --standalone --nproc_per_node <num_gpus> src/scripts/train.py --config src/configs/train.yaml
+```
+
+**Precomputing (optional).** Latents, depths and text embeddings can be written once and reused. Set
+`precomputed: true` on the data source in `src/configs/train.yaml` to train from them.
+
+```bash
+torchrun --standalone --nproc_per_node <num_gpus> src/scripts/precompute.py --config src/configs/train.yaml \
+    --raw data/mw_dataset/training_samples --captions data/captions/train \
+    --out data/mw_dataset_precomputed
+```
 
 ## Acknowledgements
 
-<!-- TODO -->
+We thank the authors of [Wan2.2](https://github.com/Wan-Video/Wan2.2),
+[MapAnything](https://github.com/facebookresearch/map-anything) and Solaris.
 
 ## Citation
 

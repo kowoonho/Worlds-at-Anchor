@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Autoregressive rollout of a trained checkpoint on evaluation clips (src/anchor_attention/rollout.py), with PSNR /
-SSIM / LPIPS per chunk.
+"""Autoregressive rollout of a trained checkpoint on evaluation clips (src/anchor_attention/rollout.py).
 
     python src/scripts/sample.py --config src/configs/eval.yaml
     (every key of the config's `eval` block can be overridden: --ckpt, --dataset-root, --captions, --out, --indices,
@@ -9,17 +8,14 @@ SSIM / LPIPS per chunk.
 
 Clips: every clip under eval.dataset_root with at least 1 + 48 x chunks frames; the model gets frame 0 of each agent,
 the cameras and the clip's caption (eval.captions, written by src/scripts/caption.py --eval; none = empty prompt).
-Per clip: <out>/<clip>.mp4 (rows = agents, columns = GT | rollout), <out>/<clip>.pt (latents, history picks, metrics);
-<out>/summary.json: the mean per chunk over all clips.
+Per clip: <out>/<clip>.mp4, the generated videos of the two agents side by side.
 """
 import argparse
-import json
 import os
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
 import torch
 from omegaconf import OmegaConf
 
@@ -31,7 +27,7 @@ from anchor_attention.depth import MapAnythingDepth  # noqa: E402
 from anchor_attention.anchor_attention import AnchorAttentionConfig  # noqa: E402
 from anchor_attention.model import load_checkpoint, load_model  # noqa: E402
 from anchor_attention.raw import list_eval_windows  # noqa: E402
-from anchor_attention.rollout import CHUNK, load_window, rollout_window  # noqa: E402
+from anchor_attention.rollout import load_window, rollout_window  # noqa: E402
 from anchor_attention.video_io import write_video  # noqa: E402
 
 
@@ -102,24 +98,12 @@ def main():
     log(f"step {step}: {len(wins)} clips ({len(ctx)}/{len(mine)} of this rank with a caption) x {chunks} chunks, "
         f"{steps} Euler steps, CFG {guide} -> {out}")
     for w in mine:
-        gt, pix, lats, picks, metrics = rollout_window(
+        pix = rollout_window(
             dit, vae, depth, load_window(root, w["clip_dir"], w["index"], chunks), ctx.get(w["index"]), empty_ctx, dev,
             chunks=chunks, steps=steps, shift=float(cfg.diffusion.shift), guide=guide, seed=seed,
             sampling_cfg=sampling_cfg, cam_scale=float(cfg.data.cam_scale),
             temporal_offset=int(cfg.rope.temporal_offset), log=log)
-        write_video(out / f"{name(w)}.mp4", gt, pix, CHUNK)
-        torch.save({"index": w["index"], "clip": w["clip_dir"], "lat": lats, "hist": picks, "metrics": metrics,
-                    "step": step}, out / f"{name(w)}.pt")
-    if world > 1:
-        dist.barrier()
-    if rank == 0:
-        rows = [torch.load(out / f"{name(w)}.pt", weights_only=False)["metrics"] for w in wins]
-        summ = {"step": step, "clips": len(rows), "per_chunk": [
-            {key: float(np.mean([m[k][a][key] for m in rows for a in range(2)])) for key in ("psnr", "ssim", "lpips")}
-            for k in range(chunks)]}
-        json.dump(summ, open(out / "summary.json", "w"), indent=1)
-        for k, m in enumerate(summ["per_chunk"]):
-            log(f"chunk {k}: PSNR {m['psnr']:.2f}  SSIM {m['ssim']:.3f}  LPIPS {m['lpips']:.3f}")
+        write_video(out / f"{name(w)}.mp4", pix)
     if world > 1:
         dist.destroy_process_group()
 

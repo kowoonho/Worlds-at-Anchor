@@ -105,7 +105,7 @@ python src/scripts/sample.py --config src/configs/eval.yaml
 ```
 
 Given each agent's initial frame, the camera trajectories and captions, the model rolls out the videos chunk by chunk.
-Videos and PSNR / SSIM / LPIPS are written to the output directory.
+The generated videos are written to the output directory.
 
 | Option | Description |
 |---|---|

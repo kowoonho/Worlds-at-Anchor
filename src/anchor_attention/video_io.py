@@ -1,4 +1,4 @@
-"""Raw clip frames for the rollout (ground-truth frame 0 and the reference frames for the metrics)."""
+"""Video frames: decoding of the raw clips, resize / crop, and writing the generated videos."""
 import numpy as np
 
 
@@ -41,21 +41,7 @@ def resize_crop(frames, height, width):
     return out
 
 
-def write_video(path, gt, pix, chunk, fps=25):
-    """Rows = agents, columns = GT | rollout."""
-    import cv2
+def write_video(path, pix, fps=25):
+    """pix [2, n, H, W, 3] uint8 -> one video, the two agents' views side by side."""
     import imageio
-
-    def label(img, text):
-        img = img.copy()
-        cv2.putText(img, text, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 0), 3, cv2.LINE_AA)
-        cv2.putText(img, text, (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 1, cv2.LINE_AA)
-        return img
-
-    frames = []
-    for t in range(gt.shape[1]):
-        k = max(0, (t - 1) // chunk)
-        rows = [np.concatenate([label(gt[a, t], f"GT agent{a + 1} f{t}"),
-                                label(pix[a, t], f"rollout c{k}" if t else "initial frame")], 1) for a in range(len(gt))]
-        frames.append(np.concatenate(rows, 0))
-    imageio.mimwrite(path, frames, fps=fps, codec="libx264", quality=7, macro_block_size=8)
+    imageio.mimwrite(path, list(np.concatenate(list(pix), axis=2)), fps=fps, codec="libx264", quality=7, macro_block_size=8)

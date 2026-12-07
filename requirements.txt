@@ -7,7 +7,6 @@ safetensors
 diffusers           # Wan2.2 WanModel (ModelMixin / ConfigMixin)
 opencv-python
 imageio[ffmpeg]
-lpips
 wandb               # optional (wandb.enabled in the config)
 transformers        # umt5-xxl tokenizer; Qwen3-VL captions need a version with Qwen3VLForConditionalGeneration
 # MapAnything is installed from source: https://github.com/facebookresearch/map-anything

@@ -15,7 +15,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import torch.nn.functional as F
 
 from .constants import CHUNK_FRAMES, H, HW, LF, NA, NH, W
 from .data import ROLES, camera12
@@ -107,36 +106,6 @@ def sample_chunk(dit, init, hist, first, cam, hist_agent, hist_rank, anchors, ct
     return x[0]
 
 
-# ---------------------------------------------------------------- metrics
-_LPIPS = None
-
-
-def _gauss(dev, size=11, sigma=1.5):
-    g = torch.exp(-((torch.arange(size, device=dev) - size // 2) ** 2) / (2 * sigma ** 2))
-    g = g / g.sum()
-    return (g[:, None] * g[None]).expand(3, 1, size, size).contiguous()
-
-
-@torch.no_grad()
-def frame_metrics(pred, gt, dev):
-    """[N, H, W, 3] uint8 each -> mean PSNR, SSIM (gaussian 11 x 11), LPIPS (AlexNet) over the N frames."""
-    global _LPIPS
-    if _LPIPS is None:
-        import lpips
-        _LPIPS = lpips.LPIPS(net="alex", verbose=False).to(dev).eval()
-    p = torch.from_numpy(pred).to(dev).permute(0, 3, 1, 2).float() / 255
-    g = torch.from_numpy(gt).to(dev).permute(0, 3, 1, 2).float() / 255
-    psnr = (10 * torch.log10(1 / ((p - g) ** 2).mean(dim=(1, 2, 3)).clamp(min=1e-10))).mean()
-    k, c1, c2 = _gauss(dev), 0.01 ** 2, 0.03 ** 2
-    mu_p, mu_g = F.conv2d(p, k, groups=3), F.conv2d(g, k, groups=3)
-    s_pp = F.conv2d(p * p, k, groups=3) - mu_p ** 2
-    s_gg = F.conv2d(g * g, k, groups=3) - mu_g ** 2
-    s_pg = F.conv2d(p * g, k, groups=3) - mu_p * mu_g
-    ssim = ((2 * mu_p * mu_g + c1) * (2 * s_pg + c2) / ((mu_p ** 2 + mu_g ** 2 + c1) * (s_pp + s_gg + c2))).mean()
-    lp = torch.cat([_LPIPS(p[i:i + 8] * 2 - 1, g[i:i + 8] * 2 - 1).flatten() for i in range(0, len(p), 8)])
-    return {"psnr": float(psnr), "ssim": float(ssim), "lpips": float(lp.mean())}
-
-
 # ---------------------------------------------------------------- one window
 def chunk_inputs(c2w, K, s0, hist_c2w, first_c2w, init_depth_fn, sampling_cfg, cam_scale):
     """Camera inputs and anchors of chunk s0. c2w [2, n, 4, 4] (any world) -> (cam [5760, 12], anchors, stats)."""
@@ -165,31 +134,28 @@ def load_window(root, clip_dir, index, chunks=3):
 def rollout_window(dit, vae, depth_model, window, ctx, empty_ctx, dev, chunks=3, steps=50, shift=5.0,
                    guide=5.0, seed=0, sampling_cfg=None, cam_scale=20.0, temporal_offset=31, log=print):
     """window: load_window(...); ctx: umt5 caption contexts [2, 512, 4096] (owner, partner) or None (empty prompt)
-    -> (GT frames [2, n, H, W, 3], rollout frames, per-chunk latents, history picks, metrics [chunk][agent])."""
+    -> generated frames [2, n, H, W, 3] uint8 (owner, partner; frame 0 = the given initial frame)."""
     s = window
     n_frames = 1 + CHUNK * chunks
     assert s["cam2world"].shape[1] >= n_frames, f"{s['clip_dir']}: {s['cam2world'].shape[1]} cameras < {n_frames} frames"
     c2w = s["cam2world"].double()[:, :n_frames]                                  # (owner, partner)
-    idx = list(range(int(s["start"]), int(s["start"]) + n_frames))
-    gt = np.stack([resize_crop(decode_frames(s["videos"][r], idx), H, W) for r in ROLES])
+    frame0 = np.stack([resize_crop(decode_frames(s["videos"][r], [int(s["start"])]), H, W)[0] for r in ROLES])
     K = s["K"].double().numpy()
     if ctx is None:
         log(f"{s['clip_dir']}: no caption, empty prompt")
         ctx = torch.stack([empty_ctx] * NA)
 
-    first = encode_single(vae, gt[:, 0], dev)                                    # GT frame 0
+    first = encode_single(vae, frame0, dev)                                      # the given frame 0
     first_c2w = c2w[:, 0]
     gen = torch.Generator(device=dev).manual_seed(seed + int(s["index"]))
-    pix = np.zeros_like(gt)
-    pix[:, 0] = gt[:, 0]
-    lats, picks, metrics = [], [], []
+    pix = np.zeros((NA, n_frames, H, W, 3), np.uint8)
+    pix[:, 0] = frame0
     for k in range(chunks):
         s0 = CHUNK * k
         if k == 0:
             init = first
             ha, hr = torch.tensor([0, 0, 1, 1]), torch.arange(NH)
             hist, hist_c2w = first[ha], first_c2w[ha]
-            pk = [{"agent": int(a), "frame": 0} for a in ha]
         else:
             init = encode_single(vae, pix[:, s0], dev)                             # the previous chunk's last frame
             tgt = torch.stack([c2w[a, [s0 + o for o in LAT_PIX]] for a in range(NA)]).reshape(-1, 4, 4)
@@ -202,8 +168,6 @@ def rollout_window(dit, vae, depth_model, window, ctx, empty_ctx, dev, chunks=3,
             hr[torch.tensor(order)] = torch.arange(NH)
             hist = encode_single(vae, np.stack([pix[a, f] for a, f in hsel]), dev)
             hist_c2w = torch.stack([c2w[a, f] for a, f in hsel])
-            pk = [{"agent": a, "frame": f, "gain": round(g, 4), "coverage": round(c, 4)}
-                  for (a, f), (_, g, c) in zip(hsel, sel)]
 
         def init_depth(init_c2w):                                                    # MapAnything on both initial frames
             return depth_model(np.stack([pix[a, s0] for a in range(NA)]), init_c2w, K[None].repeat(NA, 0)).cpu().numpy()
@@ -213,9 +177,5 @@ def rollout_window(dit, vae, depth_model, window, ctx, empty_ctx, dev, chunks=3,
                            guide, gen, temporal_offset)
         for a in range(NA):
             pix[a, s0 + 1:s0 + CHUNK + 1] = decode_chunk(vae, lat[a])[1:]
-        m = [frame_metrics(pix[a, s0 + 1:s0 + CHUNK + 1], gt[a, s0 + 1:s0 + CHUNK + 1], dev) for a in range(NA)]
-        lats.append(lat.to(torch.float16).cpu()); picks.append(pk); metrics.append(m)
-        log(f"{window.stem} chunk {k} (frames {s0}..{s0 + CHUNK}): "
-            + " | ".join(f"agent{a + 1} PSNR {m[a]['psnr']:.2f} SSIM {m[a]['ssim']:.3f} LPIPS {m[a]['lpips']:.3f}"
-                         for a in range(NA)))
-    return gt, pix, lats, picks, metrics
+        log(f"{s['clip_dir']} chunk {k} (frames {s0}..{s0 + CHUNK})")
+    return pix

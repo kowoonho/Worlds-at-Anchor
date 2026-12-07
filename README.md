@@ -46,7 +46,7 @@ Worlds at Anchor is a multi-agent video world model with *3D Anchor Attention*. 
 
 ```bibtex
 @article{ko2026worlds,
-  title={Worlds at Anchor: Consistent Multi-Agent World Modeling with 3D Anchors},
+  title={Worlds at Anchor: Consistent Multi-Agent World Generation with 3D Anchors},
   author={Ko, Woonho and Kim, Minjun and Ko, Hyun-kyu and Kim, Younghyun and Baek, Woojeong and Park, Eunbyung},
   journal={arXiv preprint},
   year={2026}

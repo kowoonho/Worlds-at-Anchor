@@ -158,7 +158,8 @@ def main():
     builder = SampleBuilder(empty_raw, OmegaConf.to_container(cfg.model.anchor_sampling, resolve=True), float(cfg.data.cam_scale))
     empty = builder.empty
     sources = OmegaConf.to_container(cfg.data.sources, resolve=True)
-    vsrc = OmegaConf.to_container(cfg.data.get("val_sources") or [], resolve=True) if cfg.val.every > 0 else []
+    vsrc = cfg.data.get("val_sources") if cfg.val.every > 0 else None
+    vsrc = OmegaConf.to_container(vsrc, resolve=True) if vsrc else []
     encoder = None
     if not all(x.get("precomputed") for x in sources + vsrc):                   # raw clips are encoded on this GPU
         from anchor_attention.raw import RawEncoder
@@ -176,7 +177,7 @@ def main():
                         prefetch_factor=4 if cfg.data.workers > 0 else None, generator=gen)
 
     val_sets = {}
-    if cfg.val.every > 0:
+    if vsrc:
         _, vparts = build_dataset(vsrc, builder, fixed_order="alternate")
         for x in vsrc:
             dv = vparts[x["name"]]

@@ -7,7 +7,7 @@
 [![Project Page](https://img.shields.io/badge/Project-Page-0F9F8F)](https://kowoonho.github.io/Worlds-at-Anchor/)
 [![arXiv](https://img.shields.io/badge/arXiv-2612.09618-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.09618)
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Model-FFD21E)](#)
-[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-SharedScene--Bench-FF9D00)](#)
+[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-FF9D00)](#)
 
 Woonho Ko,
 Minjun Kim,

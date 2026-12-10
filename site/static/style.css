@@ -138,7 +138,7 @@ footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--i
 .btn.off { background: var(--bg2); color: var(--ink3); border: 1px solid var(--line); cursor: default; }
 .btn.off:hover { opacity: 1; }
 .btn svg.fill { fill: currentColor; stroke: none; }
-.btn svg.gh { fill: #181717; }
+.btn.off svg.gh { fill: #181717; }
 .btn img.ico { width: 21px; height: 19px; display: block; }
 .tldr { margin: 0 0 30px; padding: 16px 22px; background: var(--bg2); border-left: 3px solid var(--ink); border-radius: 0 10px 10px 0; font-size: 17px; line-height: 1.6; color: var(--ink); text-align: left; }
 .tldr b { margin-right: 8px; letter-spacing: .02em; }

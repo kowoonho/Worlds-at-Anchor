@@ -9,12 +9,12 @@
 [![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Model-FFD21E)](#)
 [![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Dataset-FF9D00)](#)
 
-Woonho Ko,
-Minjun Kim,
-Hyun-kyu Ko,
-Younghyun Kim,
-Woojeong Baek,
-Eunbyung Park
+[Woonho Ko](https://github.com/kowoonho),
+[Minjun Kim](https://github.com/greentiramisu),
+[Hyun-kyu Ko](https://ko-lani.github.io/),
+[Younghyun Kim](https://github.com/yhyun225),
+[Woojeong Baek](https://github.com/bwj2800),
+[Eunbyung Park](https://silverbottlep.github.io/)
 
 Yonsei University
 

@@ -128,6 +128,8 @@ footer { border-top: 1px solid var(--line); padding: 26px 0 40px; color: var(--i
 /* release header */
 .hero .authors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; margin: 24px 0 0; font-size: 18px; color: var(--ink); }
 .hero .authors sup, .hero .note sup { font-size: .7em; }
+.hero .authors a { text-decoration: none; }
+.hero .authors a:hover { text-decoration: underline; }
 .hero .affil { margin: 10px 0 0; font-size: 16px; color: var(--ink2); }
 .hero .note { margin: 4px 0 0; font-size: 13px; color: var(--ink3); }
 .hero .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 24px 0 0; }

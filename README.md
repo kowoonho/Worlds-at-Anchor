@@ -3,11 +3,10 @@
 # Worlds at Anchor
 ### Consistent Multi-Agent World Generation with 3D Anchors
 
-<!-- TODO: replace the "#" links below once the model and dataset are public -->
 [![Project Page](https://img.shields.io/badge/Project-Page-0F9F8F)](https://kowoonho.github.io/Worlds-at-Anchor/)
 [![arXiv](https://img.shields.io/badge/arXiv-2612.09618-b31b1b?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.09618)
-[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Model-FFD21E)](#)
-[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Dataset-FF9D00)](#)
+[![HuggingFace](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Model-FFD21E)](https://huggingface.co/woonhoko/worlds-at-anchor)
+[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Dataset-FF9D00)](https://huggingface.co/datasets/woonhoko/ue5_mw_dataset)
 
 [Woonho Ko](https://github.com/kowoonho),
 [Minjun Kim](https://github.com/greentiramisu),
@@ -29,7 +28,7 @@ Worlds at Anchor is a multi-agent video world model with *3D Anchor Attention*. 
 ## News
 
 - **2026.12** — Paper released on [arXiv](https://arxiv.org/abs/2612.09618).
-- **2026.12** — Code released. The model weights and dataset will be released soon.
+- **2026.12** — Code, [model weights](https://huggingface.co/woonhoko/worlds-at-anchor) and [dataset](https://huggingface.co/datasets/woonhoko/ue5_mw_dataset) released.
 
 ## Installation
 
@@ -55,12 +54,12 @@ git clone https://github.com/facebookresearch/map-anything && pip install -e map
 | File | Content | Used by |
 |---|---|---|
 | `Wan2.2-TI2V-5B/` | Wan2.2 DiT, VAE, umt5-xxl | training, inference |
-| `ours_step100000.pt` | our trained weights (100k steps) | inference |
+| `ours_step100000.pt` | [our trained weights](https://huggingface.co/woonhoko/worlds-at-anchor) (100k steps) | inference |
 | `Qwen3-VL-8B-Instruct/` | captioning model | captioning |
 
 ```bash
 huggingface-cli download Wan-AI/Wan2.2-TI2V-5B --local-dir checkpoints/Wan2.2-TI2V-5B
-# our checkpoint (ours_step100000.pt): coming soon on Hugging Face
+huggingface-cli download woonhoko/worlds-at-anchor ours_step100000.pt --local-dir checkpoints
 huggingface-cli download Qwen/Qwen3-VL-8B-Instruct --local-dir checkpoints/Qwen3-VL-8B-Instruct
 ```
 
@@ -74,14 +73,24 @@ All files go under `checkpoints/`.
 | `eval_samples/seen/` | 126 clips in training scenes | evaluation |
 | `eval_samples/unseen/` | 134 clips in held-out scenes | evaluation |
 
-**Coming soon.** The dataset will be released on Hugging Face and goes under `data/mw_dataset`.
+The [dataset](https://huggingface.co/datasets/woonhoko/ue5_mw_dataset) is stored as tar files: one per training scene and one per evaluation split.
+
+```bash
+# 1. Download (add --include "eval_samples/*" for the evaluation splits only)
+huggingface-cli download woonhoko/ue5_mw_dataset --repo-type dataset --local-dir data/mw_dataset
+
+# 2. Extract
+cd data/mw_dataset
+for f in training_samples/*.tar eval_samples/*.tar; do tar -xf "$f" && rm "$f"; done
+cd ../..
+```
 
 ```
 data/mw_dataset/
 ├── training_samples/
 │   └── <scene>/<clip>/
-│       ├── owner_agent01.mp4     # first agent's view (576x320, 25 fps)
-│       ├── partner_agent02.mp4   # second agent's view
+│       ├── owner_agent*.mp4      # first agent's view (576x320, 25 fps)
+│       ├── partner_agent*.mp4    # second agent's view
 │       ├── camera_poses.jsonl    # per-frame camera poses of both agents
 │       └── metadata.json         # frame count, camera intrinsics
 └── eval_samples/
@@ -89,7 +98,7 @@ data/mw_dataset/
     └── unseen/<clip>/
 ```
 
-**Captions.** Generate the captions with Qwen3-VL before training or evaluation:
+**Captions.** The dataset has no captions. Generate them with Qwen3-VL before training or evaluation:
 
 ```bash
 python src/scripts/caption.py --raw data/mw_dataset/training_samples --out data/captions/train

@@ -98,7 +98,7 @@ data/mw_dataset/
     └── unseen/<clip>/
 ```
 
-**Captions.** The dataset has no captions. Generate them with Qwen3-VL before training or evaluation:
+**Captions.** Generate the captions with Qwen3-VL before training or evaluation:
 
 ```bash
 python src/scripts/caption.py --raw data/mw_dataset/training_samples --out data/captions/train
